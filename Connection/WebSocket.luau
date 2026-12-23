@@ -3,7 +3,7 @@ LWebSocket.__index = LWebSocket
 
 function LWebSocket.new(url: string)
 	local self = setmetatable({}, LWebSocket)
-	self.ws = WebSocket.new(url)
+	self.ws = WebSocket.connect(url)
 	self.callbacks = {}
 	return self
 end
