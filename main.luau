@@ -28,6 +28,7 @@ print("[LuauMCP] Synced to LuauMCP/")
 local config = loadstring(readfile("LuauMCP/config.lua"))()
 local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
 local DecompileScript = loadstring(readfile("LuauMCP/Modules/decompileScript.luau"))()
+local ExecuteScript = loadstring(readfile("LuauMCP/Modules/executeScript.luau"))()
 local InstanceIndex = loadstring(readfile("LuauMCP/Modules/instanceIndex.luau"))()
 local FindObject = loadstring(readfile("LuauMCP/Modules/findObject.luau"))()
 local DumpGame = loadstring(readfile("LuauMCP/Modules/dumpGame.luau"))()
@@ -43,6 +44,8 @@ ws:onMessage(function(msg)
 	local data = HttpService:JSONDecode(msg)
 	if data.type == "decompile_script" then
 		DecompileScript.handle(ws, data)
+	elseif data.type == "execute_script" then
+		ExecuteScript.handle(ws, data)
 	elseif data.type == "find_object" then
 		FindObject.handle(ws, data, InstanceIndex)
 	elseif data.type == "dump_game" then
