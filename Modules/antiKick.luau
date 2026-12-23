@@ -10,6 +10,7 @@ AntiKick.enabled = config.AutoRejoin ~= false
 AntiKick.rejoining = false
 AntiKick.ws = nil
 AntiKick._conn = nil
+AntiKick.pendingKick = nil
 
 function AntiKick.sendKicked(reason)
 	local payload = HttpService:JSONEncode({
@@ -20,14 +21,27 @@ function AntiKick.sendKicked(reason)
 		reason = reason,
 	})
 
-	for i = 1, 3 do
+	AntiKick.pendingKick = payload
+
+	if AntiKick.ws then
 		local ok = pcall(function()
 			AntiKick.ws:send(payload)
 		end)
 		if ok then
+			AntiKick.pendingKick = nil
 			return
 		end
-		task.wait(0.2)
+	end
+end
+
+function AntiKick.sendPendingKick()
+	if AntiKick.pendingKick and AntiKick.ws then
+		local ok = pcall(function()
+			AntiKick.ws:send(AntiKick.pendingKick)
+		end)
+		if ok then
+			AntiKick.pendingKick = nil
+		end
 	end
 end
 
@@ -44,6 +58,9 @@ function AntiKick.init(ws)
 		end)
 		AntiKick._conn = nil
 	end
+
+	-- Send any pending kick from a previous disconnect
+	AntiKick.sendPendingKick()
 
 	local conn = GuiService.ErrorMessageChanged:Connect(function()
 		if AntiKick.rejoining then
