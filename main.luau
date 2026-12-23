@@ -82,4 +82,4 @@ end
 
 local ws = connect()
 
-print("[LuauMCP] LWebSocket running")
+print("[LuauMCP] LWebSocket running final version")
