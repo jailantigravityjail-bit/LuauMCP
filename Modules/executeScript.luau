@@ -1,4 +1,5 @@
 local HttpService = game:GetService("HttpService")
+local config = loadstring(readfile("LuauMCP/config.lua"))()
 
 local ExecuteScript = {}
 
@@ -72,6 +73,18 @@ function ExecuteScript.handle(ws, data)
 	end
 
 	local logs = {}
+	local responded = false
+
+	local function respond(payload)
+		if responded then
+			return
+		end
+		responded = true
+		payload.type = "execute_script_result"
+		payload.requestId = data.requestId
+		ws:send(HttpService:JSONEncode(payload))
+	end
+
 	local function capture(level: string)
 		return function(...)
 			logs[#logs + 1] = { level = level, message = formatArgs(...) }
@@ -87,33 +100,40 @@ function ExecuteScript.handle(ws, data)
 		__newindex = baseEnv,
 	}))
 
-	local results = table.pack(pcall(chunk))
-	if not results[1] then
-		local message = tostring(results[2])
-		logs[#logs + 1] = { level = "error", message = message }
-		ws:send(HttpService:JSONEncode({
-			type = "execute_script_result",
-			requestId = data.requestId,
-			success = false,
-			error = "Runtime error: " .. message,
+	task.delay(config.ExecuteTimeout, function()
+		respond({
+			success = true,
+			yielded = true,
 			logs = logs,
 			returns = {}
-		}))
-		return
-	end
+		})
+	end)
 
-	local returns = {}
-	for i = 2, results.n do
-		returns[#returns + 1] = serialize(results[i])
-	end
+	task.spawn(function()
+		local results = table.pack(pcall(chunk))
+		if not results[1] then
+			local message = tostring(results[2])
+			logs[#logs + 1] = { level = "error", message = message }
+			respond({
+				success = false,
+				error = "Runtime error: " .. message,
+				logs = logs,
+				returns = {}
+			})
+			return
+		end
 
-	ws:send(HttpService:JSONEncode({
-		type = "execute_script_result",
-		requestId = data.requestId,
-		success = true,
-		logs = logs,
-		returns = returns
-	}))
+		local returns = {}
+		for i = 2, results.n do
+			returns[#returns + 1] = serialize(results[i])
+		end
+
+		respond({
+			success = true,
+			logs = logs,
+			returns = returns
+		})
+	end)
 end
 
 return ExecuteScript

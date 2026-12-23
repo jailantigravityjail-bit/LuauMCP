@@ -2,6 +2,7 @@ return {
 	WebSocketURI = "ws://localhost:4232",
 	DumpChunkSize = 500,
 	FindMaxResults = 100,
+	ExecuteTimeout = 10,
 	DecompileAllowedMethods = {
 		GetService = true,
 		FindFirstChild = true,
