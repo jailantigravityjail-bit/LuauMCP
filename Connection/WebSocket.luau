@@ -9,7 +9,9 @@ function LWebSocket.new(url: string)
 end
 
 function LWebSocket:connect()
-     WebSocket.connect(self.ws)
+	if self.callbacks.onOpen then
+		task.spawn(self.callbacks.onOpen)
+	end
 end
 
 function LWebSocket:send(data: string)

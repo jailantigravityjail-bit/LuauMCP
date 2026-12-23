@@ -2,7 +2,7 @@ local HttpService = game:GetService("HttpService")
 
 local cache = isfile("LuauMCP/.cache.json") and HttpService:JSONDecode(readfile("LuauMCP/.cache.json")) or {}
 
-local tree = HttpService:JSONDecode(game:HttpGet("https://api.github.com/repos/" .. "jailantigravityjail-bit/LuauMCP" .. "/git/trees/" .. "main" .. "?recursive=1")).tree
+local tree = HttpService:JSONDecode(game:HttpGet("https://api.github.com/repos/jailantigravityjail-bit/LuauMCP/git/trees/main?recursive=1")).tree
 
 for _, item in ipairs(tree) do
 	if item.type == "blob" then
@@ -15,7 +15,7 @@ for _, item in ipairs(tree) do
 			local dir = path:match("^(.+)/[^/]+$")
 			if dir then makefolder(dir) end
 			
-			local content = game:HttpGet("https://raw.githubusercontent.com/" .. "jailantigravityjail-bit/LuauMCP" .. "/" .. "main" .. "/" .. item.path)
+			local content = game:HttpGet("https://raw.githubusercontent.com/jailantigravityjail-bit/LuauMCP/main/" .. item.path)
 			writefile(path, content)
 			cache[item.path] = item.sha
 		end
@@ -27,18 +27,22 @@ print("[LuauMCP] Synced to LuauMCP/")
 
 local config = loadstring(readfile("LuauMCP/config.lua"))()
 local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
+local DecompileScript = loadstring(readfile("LuauMCP/Modules/decompileScript.luau"))()
 
 local ws = LWebSocket.new(config.WebSocketURI)
 
 ws:onOpen(function()
 	print("[LWebSocket] Connected to", config.WebSocketURI)
-	ws:send('{"type":"hello","payload":"LuauMCP connected"}')
+	ws:send(HttpService:JSONEncode({type = "hello", payload = "LuauMCP connected"}))
 end)
 
 ws:onMessage(function(msg)
-	print("[LWebSocket] Received:", msg)
+	local data = HttpService:JSONDecode(msg)
+	if data.type == "decompile_script" then
+		DecompileScript.handle(ws, data)
+	end
 end)
 
 ws:connect()
 
-print("[LuauMCP] LWebSocket test running")
+print("[LuauMCP] LWebSocket running with decompile handler")
