@@ -1,22 +1,32 @@
 local HttpService = game:GetService("HttpService")
 
-local tree = HttpService:JSONDecode(game:HttpGet("https://api.github.com/repos/jailantigravityjail-bit/LuauMCP/git/trees/main?recursive=1")).tree
+local cache = isfile("LuauMCP/.cache.json") and HttpService:JSONDecode(readfile("LuauMCP/.cache.json")) or {}
+
+local tree = HttpService:JSONDecode(game:HttpGet("https://api.github.com/repos/" .. "jailantigravityjail-bit/LuauMCP" .. "/git/trees/" .. "main" .. "?recursive=1")).tree
 
 for _, item in ipairs(tree) do
 	if item.type == "blob" then
 		local path = "LuauMCP/" .. item.path
 		if path:match("%.luau$") or path:match("%.lua$") or path:match("%.json$") then
+			if cache[item.path] == item.sha then
+				continue
+			end
+			
 			local dir = path:match("^(.+)/[^/]+$")
 			if dir then makefolder(dir) end
-			writefile(path, game:HttpGet("https://raw.githubusercontent.com/jailantigravityjail-bit/LuauMCP/main/" .. item.path))
+			
+			local content = game:HttpGet("https://raw.githubusercontent.com/" .. "jailantigravityjail-bit/LuauMCP" .. "/" .. "main" .. "/" .. item.path)
+			writefile(path, content)
+			cache[item.path] = item.sha
 		end
 	end
 end
 
+writefile("LuauMCP/.cache.json", HttpService:JSONEncode(cache))
 print("[LuauMCP] Synced to LuauMCP/")
 
-local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
 local config = loadstring(readfile("LuauMCP/config.lua"))()
+local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
 
 local ws = LWebSocket.new(config.WebSocketURI)
 
