@@ -3,13 +3,12 @@ LWebSocket.__index = LWebSocket
 
 function LWebSocket.new(url: string)
 	local self = setmetatable({}, LWebSocket)
-	self.ws = WebSocket.new(url)
+	self.ws = WebSocket.connect(url)
 	self.callbacks = {}
 	return self
 end
 
 function LWebSocket:connect()
-	WebSocket.connect(self.ws)
 	if self.callbacks.onOpen then
 		task.spawn(self.callbacks.onOpen)
 	end
