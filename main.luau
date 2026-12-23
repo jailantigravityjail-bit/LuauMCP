@@ -18,10 +18,10 @@ print("[LuauMCP] Synced to LuauMCP/")
 local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
 local config = loadstring(readfile("LuauMCP/config.lua"))()
 
-local ws = LWebSocket.new(config.WS_URL)
+local ws = LWebSocket.new(config.WebSocketURI)
 
 ws:onOpen(function()
-	print("[LWebSocket] Connected to", config.WS_URL)
+	print("[LWebSocket] Connected to", config.WebSocketURI)
 	ws:send('{"type":"hello","payload":"LuauMCP connected"}')
 end)
 

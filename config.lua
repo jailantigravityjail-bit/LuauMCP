@@ -1,3 +1,3 @@
 return {
-	WebSocketURI = "ws://localhost:8080",
+	WebSocketURI = "ws://localhost:4232",
 }
