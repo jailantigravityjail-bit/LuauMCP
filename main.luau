@@ -67,7 +67,8 @@ local function connect()
 		end
 		task.delay(3, function()
 			print("[LWebSocket] Reconnecting...")
-			connect()
+			local newWs = connect()
+			AntiKick.init(newWs)
 		end)
 	end)
 
