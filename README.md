@@ -8,8 +8,9 @@ The MCP server sends JSON requests to the client; the client runs them in-game a
 
 - **URI:** `ws://localhost:4232`
 - The MCP server must be listening first, then run `main.luau` in MacSploit (`loadstring(game:HttpGet("https://raw.githubusercontent.com/jailantigravityjail-bit/LuauMCP/main/main.luau"))()` or execute the local workspace copy).
-- `main.luau` downloads the repo files into `LuauMCP/` in the executor workspace, loads the modules and opens one WebSocket connection. There is no auto-reconnect: if the server restarts, run `main.luau` again.
-- Frames are JSON text. Every request has a `requestId`; results echo it. Unknown `type` values are ignored.
+- `main.luau` downloads the repo files into `LuauMCP/` in the executor workspace, loads the modules and opens one WebSocket connection. If the server restarts or the connection drops, the client auto-reconnects after 3 seconds. If you get kicked in-game (`GuiService.ErrorMessageChanged`), the client sends a `kicked` frame with the reason and auto-rejoins the same server (then any server of the same place), queueing `main.luau` via `queue_on_teleport` so it reconnects on the next server.
+- `getgenv().Loaded` is set after the first run; re-running `main.luau` (e.g. from autoexec) is a no-op so it never duplicates the connection.
+- Frames are JSON text. Every request has a `requestId`; results echo it. Unknown `type` values are ignored. The only unsolicited frame is `kicked`.
 - On connect the client sends `{"type":"hello","payload":"LuauMCP connected"}`.
 
 | Request `type` | Result `type` | Result frames |
@@ -18,6 +19,9 @@ The MCP server sends JSON requests to the client; the client runs them in-game a
 | `dump_game` | `dump_game_result` | `totalChunks` (streamed) |
 | `decompile_script` | `decompile_result` | 1 |
 | `execute_script` | `execute_script_result` | 1 |
+| `kicked` (server-initiated, unsolicited) | — | sent when `GuiService.ErrorMessageChanged` fires |
+
+The `kicked` frame is **not a response to a request** — the client sends it proactively when it detects you were kicked/disconnected. It has `requestId: "kick"` and `reason` set to the kick message (or `"Disconnected"` if empty).
 
 ## `find_object`
 
@@ -245,6 +249,7 @@ Every module reads its settings from `LuauMCP/config.lua` at load time; re-run `
 | `DumpChunkSize` | `500` | Objects per `dump_game_result` frame |
 | `FindMaxResults` | `100` | Max `matches` returned by `find_object` |
 | `ExecuteTimeout` | `10` | Seconds before `execute_script` replies `yielded: true` |
+| `AutoRejoin` | `true` | When `true`, auto-rejoins on kick (`GuiService.ErrorMessageChanged`) and sends a `kicked` frame. Set `false` to disable. |
 | `DecompileAllowedMethods` | `{ GetService, FindFirstChild, FindFirstChildOfClass, FindFirstChildWhichIsA, GetChildren, GetDescendants }` | Method whitelist for `decompile_script` paths |
 
 ## Repository layout
@@ -260,6 +265,7 @@ Modules/
   dumpGame.luau                   dump_game handler
   decompileScript.luau            decompile_script handler
   executeScript.luau              execute_script handler
+  antiKick.luau                   kick detection (`kicked` frame) + auto-rejoin via TeleportService
 ```
 
 `main.luau` downloads every `.luau`, `.lua` and `.json` blob from `jailantigravityjail-bit/LuauMCP` (`main` branch) into `LuauMCP/` in the executor workspace with `game:HttpGet`, skipping files whose blob SHA already matches `LuauMCP/.cache.json`. `README.md` is not downloaded.

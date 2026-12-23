@@ -3,6 +3,7 @@ return {
 	DumpChunkSize = 500,
 	FindMaxResults = 100,
 	ExecuteTimeout = 10,
+	AutoRejoin = true,
 	DecompileAllowedMethods = {
 		GetService = true,
 		FindFirstChild = true,
