@@ -2,18 +2,49 @@ local HttpService = game:GetService("HttpService")
 
 local DecompileScript = {}
 
-local function findScriptByPath(path: string)
-	local parts = path:split(".")
-	local current = game
-	
-	for _, part in ipairs(parts) do
-		current = current:FindFirstChild(part)
-		if not current then
-			return nil
+local ALLOWED_METHODS = {
+	GetService = true,
+	FindFirstChild = true,
+	FindFirstChildOfClass = true,
+	FindFirstChildWhichIsA = true,
+	GetChildren = true,
+	GetDescendants = true,
+}
+
+local function findByPath(path: string): (Instance?, string?)
+	local normalized = path:gsub(":%s*WaitForChild%s*%(", ":FindFirstChild(")
+
+	for method in normalized:gmatch(":%s*([%w_]+)%s*%(") do
+		if not ALLOWED_METHODS[method] then
+			return nil, "Method not allowed: " .. method
 		end
 	end
-	
-	return current
+
+	local env = {
+		game = game,
+		workspace = game:GetService("Workspace"),
+	}
+	for _, service in ipairs(game:GetChildren()) do
+		env[service.Name] = service
+	end
+
+	local chunk = loadstring("return " .. normalized)
+	if not chunk then
+		return nil, "Could not parse path"
+	end
+
+	setfenv(chunk, env)
+
+	local ok, result = pcall(chunk)
+	if not ok then
+		return nil, tostring(result)
+	end
+
+	if typeof(result) ~= "Instance" then
+		return nil, "Path did not resolve to an Instance"
+	end
+
+	return result
 end
 
 function DecompileScript.handle(ws, data)
@@ -27,13 +58,13 @@ function DecompileScript.handle(ws, data)
 		return
 	end
 
-	local script = findScriptByPath(path)
+	local script, err = findByPath(path)
 
 	if not script then
 		ws:send(HttpService:JSONEncode({
 			type = "decompile_result",
 			requestId = data.requestId,
-			error = "Script not found: " .. path
+			error = "Script not found: " .. path .. (err and (" (" .. err .. ")") or "")
 		}))
 		return
 	end
