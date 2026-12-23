@@ -116,9 +116,9 @@ local function build()
 	local entries = {}
 	local byName = {}
 
-	local function addEntry(instance: Instance, path: string)
+	local function addEntry(instance: Instance, path: string, name: string?)
 		local entry = {
-			name = instance.Name,
+			name = name or instance.Name,
 			className = instance.ClassName,
 			path = path,
 		}
@@ -159,7 +159,7 @@ local function build()
 		end
 	end
 
-	addEntry(game, "game")
+	addEntry(game, "game", "game")
 
 	local gameKids = children[game]
 	if gameKids then
