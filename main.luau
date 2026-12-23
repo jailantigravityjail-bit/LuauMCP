@@ -23,7 +23,6 @@ for _, item in ipairs(tree) do
 end
 
 writefile("LuauMCP/.cache.json", HttpService:JSONEncode(cache))
-print("[LuauMCP] Synced to LuauMCP/")
 
 local config = loadstring(readfile("LuauMCP/config.lua"))()
 local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
@@ -36,7 +35,6 @@ local DumpGame = loadstring(readfile("LuauMCP/Modules/dumpGame.luau"))()
 local ws = LWebSocket.new(config.WebSocketURI)
 
 ws:onOpen(function()
-	print("[LWebSocket] Connected to", config.WebSocketURI)
 	ws:send(HttpService:JSONEncode({type = "hello", payload = "LuauMCP connected"}))
 end)
 
@@ -54,5 +52,3 @@ ws:onMessage(function(msg)
 end)
 
 ws:connect()
-
-print("[LuauMCP] LWebSocket running")
