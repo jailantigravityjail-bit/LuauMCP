@@ -1,27 +1,34 @@
-local LWebSocket = require(script.Connection.WebSocket)
-local config = require(script.config)
+local HttpService = game:GetService("HttpService")
 
-local ws = LWebSocket.new(config.WebSocketURI)
+local tree = HttpService:JSONDecode(game:HttpGet("https://api.github.com/repos/jailantigravityjail-bit/LuauMCP/git/trees/main?recursive=1")).tree
+
+for _, item in ipairs(tree) do
+	if item.type == "blob" then
+		local path = "LuauMCP/" .. item.path
+		if path:match("%.luau$") or path:match("%.lua$") or path:match("%.json$") then
+			local dir = path:match("^(.+)/[^/]+$")
+			if dir then makefolder(dir) end
+			writefile(path, game:HttpGet("https://raw.githubusercontent.com/jailantigravityjail-bit/LuauMCP/main/" .. item.path))
+		end
+	end
+end
+
+print("[LuauMCP] Synced to LuauMCP/")
+
+local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
+local config = loadstring(readfile("LuauMCP/config.lua"))()
+
+local ws = LWebSocket.new(config.WS_URL)
 
 ws:onOpen(function()
-	print("[LWebSocket] Connected to", config.WebSocketURI)
+	print("[LWebSocket] Connected to", config.WS_URL)
 	ws:send('{"type":"hello","payload":"LuauMCP connected"}')
 end)
 
-ws:onMessage(function(message: string)
-	print("[LWebSocket] Received:", message)
-end)
-
-ws:onClose(function(code: number, reason: string)
-	print("[LWebSocket] Disconnected:", code, reason)
-end)
-
-ws:onError(function(err: string)
-	warn("[LWebSocket] Error:", err)
+ws:onMessage(function(msg)
+	print("[LWebSocket] Received:", msg)
 end)
 
 ws:connect()
 
-print("[LuauMCP] Initialized")
-
-return ws
+print("[LuauMCP] LWebSocket test running")
