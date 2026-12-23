@@ -1,21 +1,13 @@
 local HttpService = game:GetService("HttpService")
+local config = loadstring(readfile("LuauMCP/config.lua"))()
 
 local DecompileScript = {}
-
-local ALLOWED_METHODS = {
-	GetService = true,
-	FindFirstChild = true,
-	FindFirstChildOfClass = true,
-	FindFirstChildWhichIsA = true,
-	GetChildren = true,
-	GetDescendants = true,
-}
 
 local function findByPath(path: string): (Instance?, string?)
 	local normalized = path:gsub(":%s*WaitForChild%s*%(", ":FindFirstChild(")
 
 	for method in normalized:gmatch(":%s*([%w_]+)%s*%(") do
-		if not ALLOWED_METHODS[method] then
+		if not config.DecompileAllowedMethods[method] then
 			return nil, "Method not allowed: " .. method
 		end
 	end

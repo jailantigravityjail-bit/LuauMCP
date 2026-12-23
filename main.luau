@@ -11,10 +11,10 @@ for _, item in ipairs(tree) do
 			if cache[item.path] == item.sha then
 				continue
 			end
-			
+
 			local dir = path:match("^(.+)/[^/]+$")
 			if dir then makefolder(dir) end
-			
+
 			local content = game:HttpGet("https://raw.githubusercontent.com/jailantigravityjail-bit/LuauMCP/main/" .. item.path)
 			writefile(path, content)
 			cache[item.path] = item.sha
@@ -25,55 +25,31 @@ end
 writefile("LuauMCP/.cache.json", HttpService:JSONEncode(cache))
 print("[LuauMCP] Synced to LuauMCP/")
 
-local log = {}
-local function note(msg)
-	table.insert(log, msg)
-	writefile("LuauMCP/debug.log", table.concat(log, "\n"))
-end
+local config = loadstring(readfile("LuauMCP/config.lua"))()
+local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
+local DecompileScript = loadstring(readfile("LuauMCP/Modules/decompileScript.luau"))()
+local InstanceIndex = loadstring(readfile("LuauMCP/Modules/instanceIndex.luau"))()
+local FindObject = loadstring(readfile("LuauMCP/Modules/findObject.luau"))()
+local DumpGame = loadstring(readfile("LuauMCP/Modules/dumpGame.luau"))()
 
-local ok, err = xpcall(function()
-	note("start")
-	local config = loadstring(readfile("LuauMCP/config.lua"))()
-	note("config loaded: " .. tostring(config.WebSocketURI))
+local ws = LWebSocket.new(config.WebSocketURI)
 
-	local LWebSocket = loadstring(readfile("LuauMCP/Connection/WebSocket.luau"))()
-	note("LWebSocket loaded: " .. tostring(LWebSocket))
+ws:onOpen(function()
+	print("[LWebSocket] Connected to", config.WebSocketURI)
+	ws:send(HttpService:JSONEncode({type = "hello", payload = "LuauMCP connected"}))
+end)
 
-	local DecompileScript = loadstring(readfile("LuauMCP/Modules/decompileScript.luau"))()
-	note("DecompileScript loaded: " .. tostring(DecompileScript))
+ws:onMessage(function(msg)
+	local data = HttpService:JSONDecode(msg)
+	if data.type == "decompile_script" then
+		DecompileScript.handle(ws, data)
+	elseif data.type == "find_object" then
+		FindObject.handle(ws, data, InstanceIndex)
+	elseif data.type == "dump_game" then
+		DumpGame.handle(ws, data, InstanceIndex)
+	end
+end)
 
-	local ws = LWebSocket.new(config.WebSocketURI)
-	note("ws created: " .. tostring(ws.ws))
+ws:connect()
 
-	ws:onOpen(function()
-		print("[LWebSocket] Connected to", config.WebSocketURI)
-		note("onOpen fired")
-		ws:send(HttpService:JSONEncode({type = "hello", payload = "LuauMCP connected"}))
-		note("hello sent")
-	end)
-
-	ws:onMessage(function(msg)
-		note("message received: " .. tostring(msg))
-		local data = HttpService:JSONDecode(msg)
-		if data.type == "decompile_script" then
-			DecompileScript.handle(ws, data)
-		end
-	end)
-
-	ws:onClose(function()
-		note("closed")
-	end)
-
-	ws:onError(function(e)
-		note("websocket error: " .. tostring(e))
-	end)
-
-	ws:connect()
-	note("ws:connect() called")
-
-	print("[LuauMCP] LWebSocket running with decompile handler")
-end, debug.traceback)
-
-if not ok then
-	note("ERROR: " .. tostring(err))
-end
+print("[LuauMCP] LWebSocket running")
