@@ -23,6 +23,10 @@ The MCP server sends JSON requests to the client; the client runs them in-game a
 
 The `kicked` frame is **not a response to a request** — the client sends it proactively when it detects you were kicked/disconnected. It has `requestId: "kick"` and `reason` set to the kick message (or `"Disconnected"` if empty).
 
+The client retries sending the `kicked` frame up to 3 times in case the WebSocket is momentarily flaky during the kick, so the AI should reliably see it. After sending, the client attempts to rejoin the same server (then any server of the same place) and queues `main.luau` via `queue_on_teleport` so it reconnects on the next server. If teleport fails, the rejoin flag resets so a future kick can still be reported.
+
+Auto-rejoin is controlled by `config.AutoRejoin` (default `true`). Set it to `false` to disable kick detection and the `kicked` frame entirely.
+
 ## `find_object`
 
 Find instances by name (case-insensitive substring). Use it to get a `path` for `decompile_script` or `execute_script`.
