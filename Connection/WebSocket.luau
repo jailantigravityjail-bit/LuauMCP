@@ -9,7 +9,7 @@ function LWebSocket.new(url: string)
 end
 
 function LWebSocket:connect()
-     Websocket.connect(self.ws)
+     WebSocket.connect(self.ws)
 end
 
 function LWebSocket:send(data: string)
